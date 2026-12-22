@@ -74,19 +74,19 @@ mod tests {
 
         assert_eq!(series.append(10, 1.5), Ok(()));
         assert_eq!(series.sealed.len(), 0);
-        assert_eq!(series.head.is_full(), false);
+        assert!(!series.head.is_full());
         assert_eq!(series.head.max_t, 10);
         assert_eq!(series.head.min_t, 10);
 
         assert_eq!(series.append(20, 1.5), Ok(()));
         assert_eq!(series.sealed.len(), 0);
-        assert_eq!(series.head.is_full(), false);
+        assert!(!series.head.is_full());
         assert_eq!(series.head.max_t, 20);
         assert_eq!(series.head.min_t, 10);
 
         assert_eq!(series.append(25, 3.5), Ok(()));
         assert_eq!(series.sealed.len(), 0);
-        assert_eq!(series.head.is_full(), false);
+        assert!(!series.head.is_full());
         assert_eq!(series.head.max_t, 25);
         assert_eq!(series.head.min_t, 10);
 
