@@ -1,0 +1,15 @@
+src/io.rs
+  ai_agent 10,13,18,28,33,60,64,87,93,106,129,139
+src/chunk.rs
+  ai_agent 47-48,65,74,106
+src/timestamp_encoders.rs
+  ai_agent 14,18,64,68,85-86,102-104,110
+src/value_encoders.rs
+  ai_agent 12,17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.3",
+  "base_commit_sha": "3e4b98cd528372ab91f8b4d2cc11b427c7524497",
+  "prompts": {}
+}
