@@ -7,15 +7,15 @@ pub(crate) struct BitWriter {
 
 impl BitWriter {
     pub fn new() -> Self {
-        return BitWriter {
+        BitWriter {
             buf: vec![],
             bit_pos: 0,
-        };
+        }
     }
 
     // Appends a single bit to a given byte and returns the updated byte
     fn append_bit_to_byte(byte: u8, bit: bool, pos: u8) -> u8 {
-        return byte | ((bit as u8) << (7 - pos));
+        byte | ((bit as u8) << (7 - pos))
     }
 
     // Appends a set of bit to a given byte and returns the updated byte
@@ -25,12 +25,12 @@ impl BitWriter {
         let byte_mask: u8 = ((1u16 << length) - 1) as u8;
         let sanitized_value = value & byte_mask;
 
-        return byte | (sanitized_value << (7 - end_pos));
+        byte | (sanitized_value << (7 - end_pos))
     }
 
     // Initializes next bytes with 0 to store the next bits
     fn initialize_next_byte(&mut self) {
-        if self.bit_pos % 8 == 0 {
+        if self.bit_pos.is_multiple_of(8) {
             self.buf.push(0);
         }
     }
@@ -57,11 +57,11 @@ impl BitWriter {
             // Check remaining space in buffer
             let remaining_bits_in_byte = 8 - self.bit_pos;
             let number_of_bits_to_write = min(remaining_bits_in_byte, remaining_bits_to_write);
-            remaining_bits_to_write = remaining_bits_to_write - number_of_bits_to_write;
+            remaining_bits_to_write -= number_of_bits_to_write;
 
             // Mask to keep only bits required in this iteration to be written
             let byte_mask: u64 =
-                (((1 << number_of_bits_to_write) as u64) - (1 as u64)) << remaining_bits_to_write;
+                (((1 << number_of_bits_to_write) as u64) - 1_u64) << remaining_bits_to_write;
             let final_input = ((value & byte_mask) >> remaining_bits_to_write) as u8;
             let ele = self.buf.last_mut().unwrap();
             *ele = BitWriter::append_bits_to_byte(
@@ -84,13 +84,13 @@ pub(crate) struct BitReader<'a> {
 
 impl<'a> BitReader<'a> {
     pub fn new(buf: &'a [u8], pos: usize) -> Self {
-        return Self { buf, pos };
+        Self { buf, pos }
     }
 
     fn read_byte(byte: u8, start_pos: usize, length: usize) -> u8 {
         let mask = ((1u16 << length) - 1) as u8;
         let remaining = 8 - start_pos - length;
-        return (byte & (mask << remaining)) >> remaining;
+        (byte & (mask << remaining)) >> remaining
     }
 
     pub fn read_bit(&mut self) -> Option<bool> {
@@ -103,7 +103,7 @@ impl<'a> BitReader<'a> {
 
         self.pos += 1;
         let buf_ele = self.buf[buf_index];
-        return Option::Some((buf_ele & (1 << (7 - byte_index))) > 0);
+        Option::Some((buf_ele & (1 << (7 - byte_index))) > 0)
     }
 
     pub fn read_bits(&mut self, n: u8) -> Option<u64> {
@@ -126,7 +126,7 @@ impl<'a> BitReader<'a> {
         let mut bits_to_read = n as usize;
         while bits_to_read > 0 {
             let current_byte_index = self.pos / 8;
-            let current_byte = self.buf[current_byte_index as usize];
+            let current_byte = self.buf[current_byte_index];
             let remaining_bits = 8 - (self.pos % 8);
             let current_bits_to_read = min(remaining_bits, bits_to_read);
             bits_to_read -= current_bits_to_read;
@@ -136,7 +136,7 @@ impl<'a> BitReader<'a> {
             self.pos += current_bits_to_read;
         }
 
-        return Option::Some(res);
+        Option::Some(res)
     }
 }
 

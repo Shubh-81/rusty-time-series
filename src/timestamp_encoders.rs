@@ -11,11 +11,11 @@ pub(crate) struct TimestampEncoder {
 
 impl TimestampEncoder {
     pub fn new() -> Self {
-        return Self {
+        Self {
             prev_t: 0,
             prev_delta: 0,
             count: 0,
-        };
+        }
     }
 
     pub fn encode(&mut self, w: &mut BitWriter, t: i64) {
@@ -61,11 +61,11 @@ pub(crate) struct TimestampDecoder {
 
 impl TimestampDecoder {
     pub fn new() -> Self {
-        return Self {
+        Self {
             prev_t: 0,
             prev_delta: 0,
             count: 0,
-        };
+        }
     }
 
     fn sign_extend(raw_input: u64, num_bits: u8) -> i64 {
@@ -82,7 +82,8 @@ impl TimestampDecoder {
         loop {
             let b = r.read_bit();
 
-            if let Some(bt) = b {
+            {
+                let bt = b?;
                 if !bt {
                     break;
                 }
@@ -91,8 +92,6 @@ impl TimestampDecoder {
                 if count_1 == 4 {
                     break;
                 }
-            } else {
-                return Option::None;
             }
         }
 
@@ -100,16 +99,15 @@ impl TimestampDecoder {
             return Option::None;
         }
 
-        let count_bits = TIERS[count_1 as usize];
-        if let Some(dod) = r.read_bits(count_bits) {
+        let count_bits = TIERS[count_1];
+        {
+            let dod = r.read_bits(count_bits)?;
             let dod = TimestampDecoder::sign_extend(dod, count_bits);
             let timestamp = dod.wrapping_add(self.prev_delta).wrapping_add(self.prev_t);
             self.prev_delta = timestamp.wrapping_sub(self.prev_t);
             self.prev_t = timestamp;
             self.count += 1;
-            return Some(timestamp);
-        } else {
-            return Option::None;
+            Some(timestamp)
         }
     }
 }

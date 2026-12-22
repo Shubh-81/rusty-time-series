@@ -44,11 +44,10 @@ impl Chunk {
             return Err(AppendError::Full);
         }
 
-        if let Some(val) = self.last_t {
-            if t <= val {
+        if let Some(val) = self.last_t
+            && t <= val {
                 return Err(AppendError::OutOfOrder);
             }
-        }
 
         if self.num_samples == 0 {
             self.min_t = t;
@@ -63,7 +62,7 @@ impl Chunk {
         self.num_samples += 1;
         self.max_t = t;
 
-        return Ok(());
+        Ok(())
     }
 
     /// Encoded size of this chunk in bytes.
@@ -72,7 +71,7 @@ impl Chunk {
     }
 
     pub fn is_full(&self) -> bool {
-        return self.num_samples >= MAX_SAMPLES;
+        self.num_samples >= MAX_SAMPLES
     }
 
     pub fn iter(&self) -> ChunkIter<'_> {
@@ -104,7 +103,7 @@ impl Iterator for ChunkIter<'_> {
         let t = self.ts.decode(&mut self.r)?;
         let v = self.vals.decode(&mut self.r)?;
         self.remaining -= 1;
-        return Some((t, v));
+        Some((t, v))
     }
 }
 

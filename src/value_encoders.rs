@@ -9,12 +9,12 @@ pub(crate) struct ValueEncoder {
 
 impl ValueEncoder {
     pub fn new() -> Self {
-        return Self {
+        Self {
             prev_val: 0,
             count: 0,
             leading_zero: 0,
             meaningful_bits_count: 0,
-        };
+        }
     }
 
     pub fn encode(&mut self, w: &mut BitWriter, t: f64) {
