@@ -1,0 +1,59 @@
+src/analysis.rs
+  s_b96c767bd64025::t_3890af957c9b9a 317-365
+src/chunk.rs
+  s_b96c767bd64025::t_3890af957c9b9a 112-131
+.gitignore
+  s_b96c767bd64025::t_2214d7a2f41eaf 7
+README.md
+  s_b96c767bd64025::t_258bb17a347e8f 221-231,233-249
+  s_b96c767bd64025::t_ffe45af59ba1b2 198-211
+  s_b96c767bd64025::t_09329861e6f4f5 79-88
+  s_b96c767bd64025::t_3ef21e239e0a86 175-178
+  s_b96c767bd64025::t_61c708c870adb3 232
+.github/workflows/release-plz.yml
+  s_b96c767bd64025::t_770186f7c80334 1-56
+src/value_encoders.rs
+  s_b96c767bd64025::t_3890af957c9b9a 115-262
+LICENSE-APACHE
+  s_b96c767bd64025::t_f04d31856568b1 1-201
+src/series.rs
+  s_b96c767bd64025::t_3890af957c9b9a 68-104
+Cargo.toml
+  s_b96c767bd64025::t_d0807e72197ef1 5-11
+tests/series.rs
+  s_b96c767bd64025::t_a3d60973c312d8 1-46,48-166
+release-plz.toml
+  s_b96c767bd64025::t_beebbea4b59fac 1-4
+src/timestamp_encoders.rs
+  s_b96c767bd64025::t_3890af957c9b9a 118-363
+src/io.rs
+  s_b96c767bd64025::t_3890af957c9b9a 144-283
+src/main.rs
+  h_1cff1bfa2ff564 1-4
+.github/workflows/ci.yml
+  s_b96c767bd64025::t_0126c060dc64cb 52-55
+  s_b96c767bd64025::t_c35b2dde32d649 6-40,67-78
+LICENSE-MIT
+  s_b96c767bd64025::t_f04d31856568b1 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.3",
+  "base_commit_sha": "17d8697d352ce314ed763693158284f227ca300c",
+  "prompts": {},
+  "humans": {
+    "h_1cff1bfa2ff564": {
+      "author": "Shubh Agarwal <shubh.agarwal+inmobi@inmobi.com>"
+    }
+  },
+  "sessions": {
+    "s_b96c767bd64025": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0dd041f-dc00-44ba-a270-6cd1fe73749b",
+        "model": "unknown"
+      },
+      "human_author": "Shubh Agarwal <shubh.agarwal+inmobi@inmobi.com>"
+    }
+  }
+}
