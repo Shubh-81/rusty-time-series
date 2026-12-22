@@ -146,26 +146,6 @@ of 64 is written as 0, since a zero XOR always takes the `0` path.
 - **Range queries** skip chunks whose `[min_t, max_t]` doesn't overlap the
   range, and stop early once timestamps pass the end.
 
-## What went wrong along the way
-
-Bugs found while building this, and what they taught:
-
-- **A mask that silently wrote zeros in release builds.** Writing a full byte
-  computed `(1u8 << 8) - 1`. Debug builds panic on the overflow; release builds
-  wrap the shift amount, so the mask became 0 and the writer stored zeros
-  instead of data. Fixed by computing the mask in a wider type.
-- **Unsigned thinking in signed buckets.** The first range check let any dod up
-  to ±(2¹⁴−1) into the 14-bit tier, but 14 bits of two's complement only hold
-  ±2¹³. A dod of 10,000 came back as −6,384.
-- **"Read zero bits" treated as end of stream.** `read_bits(0)` returned
-  `None`, which made the most common timestamp, dod = 0, undecodable.
-- **A 64-bit payload eaten by its own prefix.** The decoder counted 1s until it
-  saw a 0. With the `1111` prefix, a payload starting with 1 kept the count
-  going. Capping the prefix at four 1s fixed it.
-- **Ordering lost at chunk boundaries.** A freshly started chunk accepted any
-  timestamp, including ones older than the chunk just sealed. The first fix
-  then stored the wrong `min_t`; a test on the second chunk's metadata caught it.
-
 ## Testing
 
 - **Unit tests** with exact expected bits and bytes for each encoder, including
@@ -217,35 +197,6 @@ cargo doc --open           # API docs
 - Not thread-safe for concurrent appends and queries.
 - The second sample of each chunk costs 68 bits instead of 20: `prev_delta`
   isn't reset after the first sample.
-
-## Who wrote what
-
-This is a learning project, so the split between my own work and AI help was
-deliberate. I used [Claude Code](https://claude.com/claude-code) (Anthropic)
-as a reviewer for the core and as a pair programmer for the tooling around it.
-
-**Written by me:**
-
-- The compression engine: bit I/O (`src/io.rs`), delta-of-delta timestamps
-  (`src/timestamp_encoders.rs`), XOR values (`src/value_encoders.rs`), chunks
-  (`src/chunk.rs`) and the series with range queries (`src/series.rs`).
-- The unit tests for those modules (the `#[cfg(test)]` block in each file).
-- The design decisions: tier sizes, chunk size, how ordering is enforced
-  across chunks.
-- The fixes for every bug listed in *What went wrong along the way*, and for
-  the decoder overflows the robustness tests found.
-
-**Written with Claude:**
-
-- **Review of the core.** Claude pointed out bugs and explained them, and
-  suggested fixes in prose or short snippets. I wrote the actual changes.
-- **Tooling, written by Claude and reviewed by me:**
-  - the data generators and compression report (`src/analysis.rs`)
-  - the benchmarks (`benches/`)
-  - the robustness tests, the Series tests and the fuzz targets
-    (`tests/`, `src/fuzzing.rs`, `fuzz/`)
-  - CI (`ci.yml`)
-  - the first draft of this README
 
 ## References
 
