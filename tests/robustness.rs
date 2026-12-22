@@ -118,3 +118,8 @@ fn extreme_timestamps_round_trip() {
     ];
     assert!(round_trip(&samples));
 }
+
+#[test]
+fn negative_to_max_timestamp_round_trips() {
+    assert!(round_trip(&[(-1, 1.0), (i64::MAX, 2.0)]));
+}

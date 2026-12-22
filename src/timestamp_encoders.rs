@@ -19,7 +19,7 @@ impl TimestampEncoder {
     }
 
     pub fn encode(&mut self, w: &mut BitWriter, t: i64) {
-        let delta = t - self.prev_t;
+        let delta = t.wrapping_sub(self.prev_t);
         let dod = delta.wrapping_sub(self.prev_delta);
 
         for (i, &tier) in TIERS.iter().enumerate() {
