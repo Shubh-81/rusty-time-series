@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "Gorilla-style time-series compression: delta-of-delta timestamps, XOR-encoded floats, chunked storage and range queries"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/Shubh-81/rusty-time-series"
 readme = "README.md"
 keywords = ["time-series", "compression", "gorilla", "tsdb", "monitoring"]
 categories = ["compression", "data-structures"]
