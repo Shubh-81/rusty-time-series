@@ -1,0 +1,4 @@
+[workspace]
+# Publish only when a release PR is merged, not on every push to main.
+# Without this, the first push would publish the current version immediately.
+release_always = false

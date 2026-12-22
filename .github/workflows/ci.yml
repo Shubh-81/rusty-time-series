@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  # Manual run from the Actions tab ("Run workflow"), on any branch.
+  workflow_dispatch:
+  # Comment `+testpr` on a pull request to run CI on its latest commit. Useful
+  # for PRs whose checks didn't start, such as release-plz's release PRs
+  # (GitHub doesn't start workflows for PRs opened by GITHUB_TOKEN).
+  # GitHub runs this from the workflow file on the default branch.
+  issue_comment:
+    types: [created]
+
+# Read-only token: comment-triggered runs check out PR code, which must not get
+# write access to the repo.
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  check:
+    # Every event except comments; for comments, only `+testpr` on a PR from
+    # someone with write access (so strangers can't run CI on demand).
+    if: >-
+      github.event_name != 'issue_comment' || (
+        github.event.issue.pull_request &&
+        startsWith(github.event.comment.body, '+testpr') &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Comment events start on the default branch; test the PR instead.
+          ref: ${{ github.event_name == 'issue_comment' && format('refs/pull/{0}/head', github.event.issue.number) || '' }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets
+
+      - name: "Tests (debug: overflow checks on)"
+        run: cargo test
+
+      - name: "Tests (release: the build users actually run)"
+        run: cargo test --release
+
+      - name: Benchmarks compile
+        run: cargo bench --no-run
+
+      - name: Docs build
+        run: cargo doc --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+  fuzz:
+    if: >-
+      github.event_name != 'issue_comment' || (
+        github.event.issue.pull_request &&
+        startsWith(github.event.comment.body, '+testpr') &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'issue_comment' && format('refs/pull/{0}/head', github.event.issue.number) || '' }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz
+      - run: cargo install cargo-fuzz --locked
+      # A short smoke run on every push; run longer locally.
+      - name: Fuzz decode (60s)
+        run: cargo fuzz run decode -- -max_total_time=60
+      - name: Fuzz round_trip (60s)
+        run: cargo fuzz run round_trip -- -max_total_time=60

@@ -1,0 +1,56 @@
+# Automated versioning and releases with release-plz (https://release-plz.dev).
+#
+# On every push to main:
+#   1. release-pr: opens or updates a "chore: release vX.Y.Z" PR that bumps the
+#      version in Cargo.toml and adds the new commits to CHANGELOG.md. The bump
+#      comes from conventional commit messages (fix:, feat:, feat!: ...) and
+#      cargo-semver-checks.
+#   2. release: when that PR is merged, tags vX.Y.Z, creates a GitHub Release
+#      and runs `cargo publish`. Other pushes publish nothing
+#      (release_always = false in release-plz.toml).
+#
+# Needs: the CARGO_REGISTRY_TOKEN repo secret (crates.io > Account Settings >
+# API Tokens), and Settings > Actions > General > "Allow GitHub Actions to
+# create and approve pull requests" turned on.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: release-plz/action@v0.5
+        with:
+          command: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  release-pr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: release-plz-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: release-plz/action@v0.5
+        with:
+          command: release-pr
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

@@ -1,0 +1,20 @@
+[package]
+name = "rusty-time-series"
+version = "0.1.0"
+edition = "2024"
+description = "Gorilla-style time-series compression: delta-of-delta timestamps, XOR-encoded floats, chunked storage and range queries"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["time-series", "compression", "gorilla", "tsdb", "monitoring"]
+categories = ["compression", "data-structures"]
+# Only what users of the crate need; keeps fuzz/, CI and local notes out of the package.
+include = ["src/**", "tests/**", "benches/**", "Cargo.toml", "README.md", "CHANGELOG.md", "LICENSE-*"]
+
+[dependencies]
+
+[dev-dependencies]
+criterion = "0.8.2"
+
+[[bench]]
+name = "codec"
+harness = false
