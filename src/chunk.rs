@@ -45,9 +45,10 @@ impl Chunk {
         }
 
         if let Some(val) = self.last_t
-            && t <= val {
-                return Err(AppendError::OutOfOrder);
-            }
+            && t <= val
+        {
+            return Err(AppendError::OutOfOrder);
+        }
 
         if self.num_samples == 0 {
             self.min_t = t;
