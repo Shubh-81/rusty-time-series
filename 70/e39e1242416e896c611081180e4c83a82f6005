@@ -1,0 +1,19 @@
+release-plz.toml
+  s_b96c767bd64025::t_4e803a07fd29ef 5-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.3",
+  "base_commit_sha": "70e39e1242416e896c611081180e4c83a82f6005",
+  "prompts": {},
+  "sessions": {
+    "s_b96c767bd64025": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0dd041f-dc00-44ba-a270-6cd1fe73749b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Shubh Agarwal <shubh.agarwal+inmobi@inmobi.com>"
+    }
+  }
+}
