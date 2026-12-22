@@ -2,3 +2,10 @@
 # Publish only when a release PR is merged, not on every push to main.
 # Without this, the first push would publish the current version immediately.
 release_always = false
+# GitHub Release text: the changelog plus links to the published crate and docs.
+git_release_body = """
+{{ changelog }}
+
+**crates.io:** https://crates.io/crates/{{ package }}/{{ version }}
+**docs.rs:** https://docs.rs/{{ package }}/{{ version }}
+"""
