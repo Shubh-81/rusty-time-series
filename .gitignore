@@ -5,3 +5,4 @@ fuzz/artifacts
 fuzz/coverage
 .idea/
 CLAUDE.local.md
+.env
