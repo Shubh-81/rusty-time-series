@@ -5,7 +5,7 @@ timestamps, XOR-encoded floats, chunked storage and time-range queries. No
 dependencies.
 
 A monitoring sample is `(timestamp: i64, value: f64)`, 16 bytes raw. This
-library stores typical metrics in **0.5–2.5 bytes per sample** (7–35× smaller),
+library stores typical metrics in **0.4–2.2 bytes per sample** (7–39× smaller),
 using the scheme from Facebook's *Gorilla* paper (VLDB 2015) that Prometheus's
 TSDB also builds on.
 
@@ -28,33 +28,33 @@ data is generated from fixed seeds, so the numbers reproduce exactly.
 
 | values | timestamps | ts bits/sample | value bits/sample | bytes/sample | ratio |
 |---|---|---:|---:|---:|---:|
-| constant 5.0 | perfect 15s | 2.1 | 1.5 | **0.46** | 34.9× |
-| constant 5.0 | ±50ms jitter | 16.8 | 1.5 | 2.29 | 7.0× |
-| gauge, steps of 0.5 | perfect 15s | 2.1 | 5.4 | 0.94 | 17.0× |
-| gauge, steps of 0.5 | ±50ms jitter | 16.8 | 5.4 | 2.78 | 5.8× |
-| counter from 1e9 | perfect 15s | 2.1 | 14.8 | 2.12 | 7.5× |
-| counter (+0..100) | perfect 15s | 2.1 | 15.5 | 2.21 | 7.2× |
-| gauge, 2 decimals | perfect 15s | 2.1 | 57.1 | 7.41 | 2.2× |
-| random uniform | perfect 15s | 2.1 | 57.5 | 7.45 | 2.1× |
-| rate (delta / 15) | perfect 15s | 2.1 | 64.6 | **8.34** | 1.9× |
+| constant 5.0 | perfect 15s | 1.7 | 1.5 | **0.41** | 39.2× |
+| constant 5.0 | ±50ms jitter | 16.4 | 1.5 | 2.25 | 7.1× |
+| gauge, steps of 0.5 | perfect 15s | 1.7 | 5.4 | 0.89 | 18.0× |
+| gauge, steps of 0.5 | ±50ms jitter | 16.4 | 5.4 | 2.73 | 5.9× |
+| counter from 1e9 | perfect 15s | 1.7 | 14.8 | 2.07 | 7.7× |
+| counter (+0..100) | perfect 15s | 1.7 | 15.5 | 2.16 | 7.4× |
+| gauge, 2 decimals | perfect 15s | 1.7 | 57.1 | 7.36 | 2.2× |
+| random uniform | perfect 15s | 1.7 | 57.5 | 7.40 | 2.2× |
+| rate (delta / 15) | perfect 15s | 1.7 | 64.6 | **8.29** | 1.9× |
 
 (The full report also covers jittered and gappy timestamps for every shape.)
 
 ### What the numbers say
 
 **1. Scrape jitter is the biggest cost for cheap series.** Perfectly regular
-timestamps cost about 2 bits each. Even **±1ms** of jitter makes almost every
+timestamps cost under 2 bits each. Even **±1ms** of jitter makes almost every
 delta-of-delta non-zero, so timestamps jump to about 14 bits:
 
 | jitter | timestamp bits/sample |
 |---|---:|
-| ±0ms | 2.1 |
-| ±1ms | 14.1 |
-| ±50ms | 16.8 |
-| ±5s | 18.0 |
-| ±50s | 22.0 |
+| ±0ms | 1.7 |
+| ±1ms | 13.7 |
+| ±50ms | 16.4 |
+| ±5s | 17.6 |
+| ±50s | 21.6 |
 
-For a constant series that makes storage 5× bigger.
+For a constant series that makes storage more than 5× bigger.
 
 **2. Decimal-looking values compress like random noise.** 37.42, or a rate like
 4.0666…, can't be represented exactly in binary. Their mantissas use all 52
@@ -195,8 +195,6 @@ cargo doc --open           # API docs
 - One series at a time; no labels or index.
 - No out-of-order ingestion.
 - Not thread-safe for concurrent appends and queries.
-- The second sample of each chunk costs 68 bits instead of 20: `prev_delta`
-  isn't reset after the first sample.
 
 ## References
 

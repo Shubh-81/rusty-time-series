@@ -48,7 +48,7 @@ impl TimestampEncoder {
         }
 
         self.prev_t = t;
-        self.prev_delta = delta;
+        self.prev_delta = if self.count == 0 { 0 } else { delta };
         self.count += 1;
     }
 }
@@ -104,7 +104,11 @@ impl TimestampDecoder {
             let dod = r.read_bits(count_bits)?;
             let dod = TimestampDecoder::sign_extend(dod, count_bits);
             let timestamp = dod.wrapping_add(self.prev_delta).wrapping_add(self.prev_t);
-            self.prev_delta = timestamp.wrapping_sub(self.prev_t);
+            self.prev_delta = if self.count == 0 {
+                0
+            } else {
+                timestamp.wrapping_sub(self.prev_t)
+            };
             self.prev_t = timestamp;
             self.count += 1;
             Some(timestamp)
@@ -125,7 +129,7 @@ mod tests {
 
         assert_eq!(timestamp_encoder.count, 1);
         assert_eq!(timestamp_encoder.prev_t, 0b1100);
-        assert_eq!(timestamp_encoder.prev_delta, 0b1100);
+        assert_eq!(timestamp_encoder.prev_delta, 0);
         assert_eq!(bit_writer.buf, vec![0b1000_0000, 0b0000_1100]);
     }
 
@@ -137,7 +141,7 @@ mod tests {
         timestamp_encoder.encode(&mut bit_writer, 0b1100);
         assert_eq!(timestamp_encoder.count, 1);
         assert_eq!(timestamp_encoder.prev_t, 0b1100);
-        assert_eq!(timestamp_encoder.prev_delta, 0b1100);
+        assert_eq!(timestamp_encoder.prev_delta, 0);
         assert_eq!(bit_writer.buf, vec![0b1000_0000, 0b0000_1100]);
 
         timestamp_encoder.encode(&mut bit_writer, 0b1111);
@@ -146,7 +150,7 @@ mod tests {
         assert_eq!(timestamp_encoder.prev_delta, 0b0011);
         assert_eq!(
             bit_writer.buf,
-            vec![0b1000_0000, 0b0000_1100, 0b1011_1111, 0b1111_0111]
+            vec![0b1000_0000, 0b0000_1100, 0b1000_0000, 0b0000_0011]
         );
 
         timestamp_encoder.encode(&mut bit_writer, 0b10010);
@@ -158,8 +162,8 @@ mod tests {
             vec![
                 0b1000_0000,
                 0b0000_1100,
-                0b1011_1111,
-                0b1111_0111,
+                0b1000_0000,
+                0b0000_0011,
                 0b0000_0000
             ]
         );
@@ -173,8 +177,8 @@ mod tests {
             vec![
                 0b1000_0000,
                 0b0000_1100,
-                0b1011_1111,
-                0b1111_0111,
+                0b1000_0000,
+                0b0000_0011,
                 0b0100_0000,
                 0b0000_0000,
                 0b1000_0000
@@ -190,7 +194,7 @@ mod tests {
         timestamp_encoder.encode(&mut bit_writer, 0b1100);
         assert_eq!(timestamp_encoder.count, 1);
         assert_eq!(timestamp_encoder.prev_t, 0b1100);
-        assert_eq!(timestamp_encoder.prev_delta, 0b1100);
+        assert_eq!(timestamp_encoder.prev_delta, 0);
         assert_eq!(bit_writer.buf, vec![0b1000_0000, 0b0000_1100]);
 
         timestamp_encoder.encode(&mut bit_writer, 0b1111);
@@ -199,7 +203,7 @@ mod tests {
         assert_eq!(timestamp_encoder.prev_delta, 0b0011);
         assert_eq!(
             bit_writer.buf,
-            vec![0b1000_0000, 0b0000_1100, 0b1011_1111, 0b1111_0111]
+            vec![0b1000_0000, 0b0000_1100, 0b1000_0000, 0b0000_0011]
         );
 
         timestamp_encoder.encode(&mut bit_writer, 0b10010);
@@ -211,8 +215,8 @@ mod tests {
             vec![
                 0b1000_0000,
                 0b0000_1100,
-                0b1011_1111,
-                0b1111_0111,
+                0b1000_0000,
+                0b0000_0011,
                 0b0000_0000
             ]
         );
@@ -226,8 +230,8 @@ mod tests {
             vec![
                 0b1000_0000,
                 0b0000_1100,
-                0b1011_1111,
-                0b1111_0111,
+                0b1000_0000,
+                0b0000_0011,
                 0b0100_0000,
                 0b0000_0000,
                 0b1000_0000
@@ -241,7 +245,7 @@ mod tests {
         assert_eq!(b, Some(0b1100));
         assert_eq!(timestamp_decoder.count, 1);
         assert_eq!(timestamp_decoder.prev_t, 0b1100);
-        assert_eq!(timestamp_decoder.prev_delta, 0b1100);
+        assert_eq!(timestamp_decoder.prev_delta, 0);
 
         let b = timestamp_decoder.decode(&mut bit_reader);
         assert_eq!(b, Some(0b1111));
@@ -267,20 +271,21 @@ mod tests {
         const T: i64 =
             0b0100_1100_1100_1100_1100_1100_1100_1100_1100_1100_1100_1100_1100_1100_1100_1100;
 
-        // (timestamp, expected delta, expected buf.len() in bytes after encoding)
+        // (timestamp, expected prev_delta after encoding, expected buf.len() in bytes)
         //  sample 1: dod = T              → tier 64 ('1111' + 64)  → 68 bits
-        //  sample 2: dod = 15000 - T      → tier 64, negative      → 136 bits
-        //  sample 3: dod = 0              → '0'                    → 137 bits
-        //  sample 4: dod = +5 (late)      → tier 14                → 153 bits
-        //  sample 5: dod = -10 (catch up) → tier 14, negative      → 169 bits
-        //  sample 6: dod = +30005 (gap)   → tier 17                → 189 bits
+        //            prev_delta is reset to 0 after the first sample
+        //  sample 2: dod = 15000          → tier 17                → 88 bits
+        //  sample 3: dod = 0              → '0'                    → 89 bits
+        //  sample 4: dod = +5 (late)      → tier 14                → 105 bits
+        //  sample 5: dod = -10 (catch up) → tier 14, negative      → 121 bits
+        //  sample 6: dod = +30005 (gap)   → tier 17                → 141 bits
         let samples: [(i64, i64, usize); 6] = [
-            (T, T, 9),
-            (T + 15000, 15000, 17),
-            (T + 30000, 15000, 18),
-            (T + 45005, 15005, 20),
-            (T + 60000, 14995, 22),
-            (T + 105000, 45000, 24),
+            (T, 0, 9),
+            (T + 15000, 15000, 11),
+            (T + 30000, 15000, 12),
+            (T + 45005, 15005, 14),
+            (T + 60000, 14995, 16),
+            (T + 105000, 45000, 18),
         ];
 
         let mut timestamp_encoder = TimestampEncoder::new();
@@ -289,18 +294,18 @@ mod tests {
         for (i, &(t, delta, buf_len)) in samples.iter().enumerate() {
             timestamp_encoder.encode(&mut bit_writer, t);
             assert_eq!(
+                timestamp_encoder.prev_delta,
+                delta,
+                "prev_delta after sample {}",
+                i + 1
+            );
+            assert_eq!(
                 timestamp_encoder.count,
                 i as u64 + 1,
                 "count after sample {}",
                 i + 1
             );
             assert_eq!(timestamp_encoder.prev_t, t, "prev_t after sample {}", i + 1);
-            assert_eq!(
-                timestamp_encoder.prev_delta,
-                delta,
-                "prev_delta after sample {}",
-                i + 1
-            );
             assert_eq!(
                 bit_writer.buf.len(),
                 buf_len,
@@ -320,15 +325,9 @@ mod tests {
                 0b1100_1100,
                 0b1100_1100,
                 0b1100_1100,
-                0b1100_1111,
-                0b1011_0011,
-                0b0011_0011,
-                0b0011_0011,
-                0b0011_0011,
-                0b0011_0011,
-                0b0011_0011,
-                0b0110_1101,
                 0b1100_1100,
+                0b0011_1010,
+                0b1001_1000,
                 0b0100_0000,
                 0b0000_0010,
                 0b1101_1111,
@@ -356,6 +355,6 @@ mod tests {
                 i + 1
             );
         }
-        assert_eq!(bit_reader.pos, 189);
+        assert_eq!(bit_reader.pos, 141);
     }
 }
